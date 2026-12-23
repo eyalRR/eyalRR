@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Eyal Rabinovich</title>
+<meta name="description" content="Seven projects you can play. Each wooden bar is one of Eyal Rabinovich's projects.">
+<meta name="theme-color" content="#0a1218">
+<meta property="og:title" content="Eyal Rabinovich">
+<meta property="og:description" content="Seven projects you can play.">
+<meta property="og:image" content="https://eyalrr.github.io/eyalRR/cover.jpg">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="world" aria-hidden="true"></canvas>
+<header>
+  <h1>Eyal Rabinovich</h1>
+  <p>Image processing and web development</p>
+</header>
+<div class="tools glass">
+  <button id="tune" type="button">Play a tune</button>
+  <button id="light" type="button">Night</button>
+</div>
+<nav id="keys" aria-label="Projects"></nav>
+<section id="card" class="glass" aria-live="polite">
+  <div><h2 id="name">Seven projects you can play</h2>
+  <p id="text">Strike a bar, or press A to J. Each one is a project.</p></div>
+  <a id="open" href="https://github.com/eyalRR">GitHub profile</a>
+</section>
+<script type="module" src="main.js"></script>
+</body>
+</html>
