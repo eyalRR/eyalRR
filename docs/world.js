@@ -1,4 +1,5 @@
 import { BARS, LENGTHS } from './projects.js';
+import { ICONS } from './icons.js';
 
 // One fragment shader draws everything: sky, ridges, water and bars are all traced per pixel.
 const FRAG = `#version 300 es
@@ -208,24 +209,28 @@ export async function loadType() {
   ].map(async f => document.fonts.add(await f.load())));
 }
 
-// Lettering for the bars. In the README the project name runs along the bar.
-function lettering(stretchName) {
-  const W = 256, H = 2048, c = document.createElement('canvas');
+// The inlay on each bar. `tall` stretches it along the bar, so it looks upright when seen at an angle.
+// In the README, where there is no card to read, the name is set under it.
+function inlays({ tall, names }) {
+  const W = 256, H = 1024, c = document.createElement('canvas');
   c.width = W * 7; c.height = H;
   const g = c.getContext('2d');
   g.textAlign = 'center'; g.textBaseline = 'middle';
   BARS.forEach((b, i) => {
-    const stretch = LENGTHS[i] * BAR.length / (2 * BAR.halfWidth) * (W / H);  // undo the bar's own proportions
-    g.save(); g.translate(W * (i + .5), 0); g.scale(1, 1 / stretch); g.fillStyle = b.ink;
-    const h = H * stretch;
-    g.font = '500 66px Rubik'; g.fillText(b.note, 0, h * (1 - .105));
-    g.translate(0, h / 2); g.rotate(-Math.PI / 2); g.scale(stretchName, 1); g.font = '500 62px Rubik'; g.fillText(b.name, stretchName === 1 ? 0 : 26, 4);
+    const h = LENGTHS[i] * BAR.length / (2 * BAR.halfWidth) * W, size = W * .9;    // h: the bar's true length in these units
+    g.save(); g.translate(W * i, 0); g.scale(1, H / h);
+    g.save(); g.translate(W / 2, h * (names ? .45 : .5)); g.scale(size / 100, size / 100 * tall); g.translate(-50, -50); ICONS[i](g); g.restore();
+    if (names) {
+      g.fillStyle = b.ink; g.font = '500 50px Rubik';
+      const words = b.name.split(' '), y = h * (1 - .112);
+      words.forEach((w, n) => g.fillText(w, W / 2, y + (n - (words.length - 1) / 2) * 53, W * .9));
+    }
     g.restore();
   });
   return c;
 }
 
-export function createWorld(canvas, { capture = false, stretchName = 1 } = {}) {
+export function createWorld(canvas, { capture = false, tall = 1, names = false } = {}) {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: capture, powerPreference: 'high-performance' });
   if (!gl) return null;
   const prog = gl.createProgram();
@@ -242,7 +247,7 @@ export function createWorld(canvas, { capture = false, stretchName = 1 } = {}) {
   gl.enableVertexAttribArray(gl.getAttribLocation(prog, 'p')); gl.vertexAttribPointer(gl.getAttribLocation(prog, 'p'), 2, gl.FLOAT, false, 0, 0);
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, lettering(stretchName));
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, inlays({ tall, names }));
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   const aniso = gl.getExtension('EXT_texture_filter_anisotropic');

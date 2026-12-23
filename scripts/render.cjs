@@ -9,8 +9,8 @@ async function setup() {
   const [{ BARS }, m] = await Promise.all([import('/projects.js'), import('/world.js')]);
   await m.loadType();
   const LOOP = 8, FPS = 12, W = 1680, H = 860, zoom = 1.12, eye = [0, 1.7, 0];
-  const make = (w, h) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }); return { c, world: m.createWorld(c, { capture: true }) }; };
-  const sea = make(W, H), bar = make(240, 790), flat = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = flat.getContext('2d');
+  const make = (w, h, names) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }); return { c, world: m.createWorld(c, { capture: true, names }) }; };
+  const sea = make(W, H), bar = make(240, 790, true), flat = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = flat.getContext('2d');
   // Ripples start where each bar's tile sits under the header, one note after another.
   const depth = eye[1] * zoom / .5, step = W / H / 7 * depth / zoom, start = i => .4 + i * .5;
   const strikes = BARS.flatMap((b, i) => [0, -LOOP].map(o => [(i - 3) * step, -depth + .15, start(i) + o, 2 ** (b.semis / 12)]));
@@ -29,7 +29,7 @@ async function setup() {
     const age = n / FPS, hit = Array(7).fill(0); hit[i] = n ? Math.exp(-(age - 1 / FPS) * 3.2) : 0;
     bar.world.draw({ mode: 2, only: i, hit }); return bar.c.toDataURL('image/png');
   };
-  window.cover = () => { const s = make(1200, 630); s.world.draw({ time: 3, zoom: .92, pitch: -.255, eye: [0, 2.35, 2.35], strikes }); return s.c.toDataURL('image/jpeg', .9); };
+  window.cover = () => { const s = make(1200, 630); s.world.draw({ time: 3, zoom: .92, pitch: -.31, eye: [0, 2.5, 1.8], strikes }); return s.c.toDataURL('image/jpeg', .9); };
 }
 
 (async () => {

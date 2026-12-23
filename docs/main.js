@@ -7,7 +7,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)'), dark = matchMedia(
 const LOOP = 24, canvas = $('world');
 await loadType();
 let world = null;
-try { world = createWorld(canvas, { stretchName: 1.04 }); } catch (e) { console.error(e); }
+try { world = createWorld(canvas, { tall: 1.7 }); } catch (e) { console.error(e); }
 if (!world) document.body.classList.add('plain');
 
 let night = dark.matches, dusk = +night, hover = -1, strikes = [], hits = Array(7).fill(0), cam, clock = 0, last = 0, scale = 1, slow = 0, tune = 0, cardTop = 0;
@@ -17,14 +17,18 @@ function setNight(on) { night = on; root.classList.toggle('night', on); $('light
 $('light').onclick = () => setNight(!night);
 dark.addEventListener('change', e => setNight(e.matches));
 
-function frame() {                       // keep all seven bars in view on any screen
+function frame() {                       // place the bars large and just below the middle, on any screen
   const aspect = innerWidth / innerHeight, tall = Math.min(1, Math.max(0, (1.25 - aspect) / .7));
-  const zoom = .92 - .12 * tall, dist = Math.max(3.3, 3.62 * zoom / (.475 * aspect)) + 1.75 - .5 * tall;
-  const down = .455 + .10 * tall, y = Math.sin(down) * dist, z = -2.5 + Math.cos(down) * dist;
-  // Tilt further down when the card would otherwise cover the front of the bars.
-  const front = Math.atan((y - .05) / (z - BAR.front)), room = Math.atan((cardTop / innerHeight - .5) / zoom);
-  const pitch = Math.min(-(.255 + .07 * tall), room - front);
-  cam = { sunX: .4 - .22 * tall, zoom, pitch: pitch - lean.y * .02, eye: [lean.x * .35, y + lean.y * .12, z] };
+  const zoom = .82 - .25 * tall, down = .445 + .245 * tall;
+  const low = Math.atan((Math.min(.72 - .08 * tall, cardTop / innerHeight) - .5) / zoom);   // where the front edge goes
+  let near = 2, far = 40, y, z, front;
+  for (let n = 0; n < 24; n++) {         // back off until the row fits the width
+    const dist = (near + far) / 2; y = Math.sin(down) * dist; z = -2.5 + Math.cos(down) * dist;
+    front = Math.atan((y - .05) / (z - BAR.front));
+    const depth = Math.hypot(y - .05, z - BAR.front) * Math.cos(low);
+    if (3.52 * zoom / depth > .48 * Math.min(aspect, 1.7)) near = dist; else far = dist;
+  }
+  cam = { sunX: .4 - .2 * tall, zoom, pitch: low - front - lean.y * .02, eye: [lean.x * .35, y + lean.y * .12, z] };
 }
 function resize() {
   cardTop = $('card').getBoundingClientRect().top - 14;
@@ -32,6 +36,7 @@ function resize() {
   canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr); frame(); wake();
 }
 addEventListener('resize', resize);
+new ResizeObserver(resize).observe($('card'));
 
 function pick(px, py) {
   const u = (px - innerWidth / 2) / innerHeight, v = -(py - innerHeight / 2) / innerHeight, c = Math.cos(cam.pitch), s = Math.sin(cam.pitch);
