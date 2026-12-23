@@ -10,7 +10,7 @@ let world = null;
 try { world = createWorld(canvas, { stretchName: 1.04 }); } catch (e) { console.error(e); }
 if (!world) document.body.classList.add('plain');
 
-let night = dark.matches, dusk = +night, hover = -1, strikes = [], hits = Array(7).fill(0), cam, clock = 0, last = 0, scale = 1, slow = 0, tune = 0;
+let night = dark.matches, dusk = +night, hover = -1, strikes = [], hits = Array(7).fill(0), cam, clock = 0, last = 0, scale = 1, slow = 0, tune = 0, cardTop = 0;
 const lean = { x: 0, y: 0, tx: 0, ty: 0 };
 
 function setNight(on) { night = on; root.classList.toggle('night', on); $('light').textContent = on ? 'Day' : 'Night'; wake(); }
@@ -20,10 +20,14 @@ dark.addEventListener('change', e => setNight(e.matches));
 function frame() {                       // keep all seven bars in view on any screen
   const aspect = innerWidth / innerHeight, tall = Math.min(1, Math.max(0, (1.25 - aspect) / .7));
   const zoom = .92 - .12 * tall, dist = Math.max(3.3, 3.62 * zoom / (.475 * aspect)) + 1.75 - .5 * tall;
-  const pitch = -(.255 + .07 * tall), down = .455 + .10 * tall;
-  cam = { sunX: .4 - .22 * tall, zoom, pitch: pitch - lean.y * .02, eye: [lean.x * .35, Math.sin(down) * dist + lean.y * .12, -2.5 + Math.cos(down) * dist] };
+  const down = .455 + .10 * tall, y = Math.sin(down) * dist, z = -2.5 + Math.cos(down) * dist;
+  // Tilt further down when the card would otherwise cover the front of the bars.
+  const front = Math.atan((y - .05) / (z - BAR.front)), room = Math.atan((cardTop / innerHeight - .5) / zoom);
+  const pitch = Math.min(-(.255 + .07 * tall), room - front);
+  cam = { sunX: .4 - .22 * tall, zoom, pitch: pitch - lean.y * .02, eye: [lean.x * .35, y + lean.y * .12, z] };
 }
 function resize() {
+  cardTop = $('card').getBoundingClientRect().top - 14;
   const dpr = Math.min(devicePixelRatio || 1, 2) * scale;
   canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr); frame(); wake();
 }
